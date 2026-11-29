@@ -648,6 +648,7 @@ body.guest-mode .tb-btn[data-tab="tab-grades"]:not(.active) .ico::after{content:
 body.dash-mode{padding-bottom:84px}
 @media (min-width:900px){#tab-grades.active{padding-bottom:70px}}
 @media (max-width:899px){body.dash-mode{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))!important}}
+@media (min-width:900px){body.dash-mode #footer-section:not(.hidden){border-bottom:96px solid transparent!important;background-clip:padding-box!important;box-shadow:none!important}}
 #taskbar{padding:20px 6px calc(6px + env(safe-area-inset-bottom,0px))}
 .tb-btn{min-height:40px;gap:0;padding:4px 0;-webkit-tap-highlight-color:transparent;outline:none;user-select:none;-webkit-user-select:none}
 .tb-btn:focus,.tb-btn:focus-visible{outline:none}
@@ -1007,7 +1008,6 @@ button.file-btn:hover{transform:none}
         <div id="mt-acts" class="card hidden" style="margin-bottom: 0;">
             <h3>📸 چالاکییەکان</h3>
             <div class="act-filters">
-                <select id="act-who"><option value="all">هەموو</option><option value="teacher">چالاکییەکانی مامۆستا</option><option value="student">چالاکییەکانی خوێندکاران</option></select>
                 <select id="act-grade"><option value="">هەموو پۆلەکان</option><option value="10">پۆلی ١٠</option><option value="11">پۆلی ١١</option><option value="12">پۆلی ١٢</option></select>
             </div>
             <div id="act-list"></div>
@@ -3514,19 +3514,9 @@ function card(a){
 function draw(){
   const box=$('act-list');
   if(!ACTS){return;}
-  const who=$('act-who').value,g=$('act-grade').value;
-  const l=ACTS.filter(a=>(who==='all'||a.type===who)&&(!g||!a.grade||a.grade===g||a.grade.split(/[,،\s]+/).indexOf(g)>=0));
-  if(!l.length){box.innerHTML="<p style='color:#64748b;text-align:center;'>هێشتا هیچ چالاکییەک دانەنراوە.</p>";return;}
-  let h='';
-  const t=l.filter(a=>a.type==='teacher'),s=l.filter(a=>a.type==='student');
-  if(t.length)h+='<div class="act-sec">👨‍🏫 چالاکییەکانی مامۆستا</div>'+t.map(card).join('');
-  if(s.length){
-    h+='<div class="act-sec">🎓 چالاکییەکانی خوێندکاران</div>';
-    const by={},order=[];
-    s.forEach(a=>{if(!by[a.owner]){by[a.owner]=[];order.push(a.owner);}by[a.owner].push(a);});
-    order.forEach(n=>{h+='<div class="act-person">🎓 '+esc(n)+'</div>'+by[n].map(card).join('');});
-  }
-  box.innerHTML=h;
+  const g=$('act-grade').value;
+  const l=ACTS.filter(a=>!g||!a.grade||a.grade.split(/[,،\s]+/).indexOf(g)>=0);
+  box.innerHTML=l.length?l.map(card).join(''):"<p style='color:#64748b;text-align:center;'>هێشتا هیچ چالاکییەک دانەنراوە.</p>";
 }
 function load(){
   if(ACTS||loading)return;loading=true;
@@ -3544,7 +3534,7 @@ $('mt-pills').onclick=e=>{
   $('mt-mats').classList.toggle('hidden',a);$('mt-acts').classList.toggle('hidden',!a);
   if(a)load();
 };
-$('act-who').onchange=draw;$('act-grade').onchange=draw;
+$('act-grade').onchange=draw;
 $('act-list').addEventListener('click',e=>{
   const i=e.target.closest('img[data-id]');if(!i)return;
   $('act-lb-img').src=th(i.dataset.id,1600);$('act-lb').classList.remove('hidden');
