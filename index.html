@@ -127,6 +127,23 @@
         .btn-google svg { width: 20px; height: 20px; }
         
         .hidden { display: none !important; }
+        .mt-pills { display: flex; gap: 8px; margin-bottom: 12px; }
+        .mt-pills button { flex: 1; margin: 0; padding: 10px; border-radius: 12px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font-weight: bold; font-size: 14px; cursor: pointer; }
+        .mt-pills button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+        html[data-theme="dark"] .mt-pills button { background: #1e293b; color: #cbd5e1; border-color: #334155; }
+        html[data-theme="dark"] .mt-pills button.on { background: #0369a1; color: #fff; }
+        .act-filters { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+        .act-filters select { flex: 1; min-width: 130px; margin: 0; padding: 9px; border-radius: 10px; }
+        .act-sec { margin: 16px 0 8px; font-weight: bold; font-size: 15px; color: var(--primary); }
+        .act-person { margin: 14px 0 6px; padding: 6px 12px; border-radius: 10px; background: rgba(2,132,199,.1); font-weight: bold; font-size: 14px; }
+        .act-item { border: 1px solid #e2e8f0; border-radius: 14px; padding: 10px 12px; margin-bottom: 12px; background: #fff; }
+        html[data-theme="dark"] .act-item { background: #1e293b; border-color: #334155; }
+        .act-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #64748b; margin-bottom: 4px; }
+        .act-topic { font-size: 14px; margin-bottom: 8px; white-space: pre-wrap; line-height: 1.7; }
+        .act-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+        .act-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: #e2e8f0; cursor: zoom-in; }
+        #act-lb { position: fixed; inset: 0; z-index: 99999; background: rgba(0,0,0,.9); display: flex; align-items: center; justify-content: center; padding: 12px; cursor: zoom-out; }
+        #act-lb img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
         .tg-card { display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin-bottom: 14px; border-radius: 16px; background: linear-gradient(135deg,#2AABEE,#229ED9); color: #fff; text-decoration: none; box-shadow: 0 4px 14px rgba(34,158,217,.3); }
         .tg-card span { display: flex; flex-direction: column; gap: 2px; }
         .tg-card b { font-size: 15px; }
@@ -979,11 +996,24 @@ button.file-btn:hover{transform:none}
             <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path d="M5.4 11.8l11.6-4.5c.5-.2 1 .1.8.9l-2 9.3c-.1.6-.5.8-1 .5l-3-2.2-1.4 1.4c-.2.2-.3.3-.6.3l.2-3.1 5.6-5c.2-.2 0-.3-.4-.1l-6.9 4.3-3-.9c-.6-.2-.6-.6.1-.9z" fill="#229ED9"/></svg>
             <span><b id="tg-title">گروپی تەلەگرام</b><small>بچۆ ناو گروپەکە بۆ پرسیار و ئاگادارکردنەوە</small></span>
         </a>
-        <div class="card" style="margin-bottom: 0;">
+        <div class="mt-pills" id="mt-pills">
+            <button type="button" class="on" data-m="mats">📚 بابەتەکان</button>
+            <button type="button" data-m="acts">📸 چالاکییەکان</button>
+        </div>
+        <div id="mt-mats" class="card" style="margin-bottom: 0;">
             <h3>📚 بابەتەکان و ڤیدیۆکان</h3>
             <div id="materials-list"></div>
         </div>
+        <div id="mt-acts" class="card hidden" style="margin-bottom: 0;">
+            <h3>📸 چالاکییەکان</h3>
+            <div class="act-filters">
+                <select id="act-who"><option value="all">هەموو</option><option value="teacher">چالاکییەکانی مامۆستا</option><option value="student">چالاکییەکانی خوێندکاران</option></select>
+                <select id="act-grade"><option value="">هەموو پۆلەکان</option><option value="10">پۆلی ١٠</option><option value="11">پۆلی ١١</option><option value="12">پۆلی ١٢</option></select>
+            </div>
+            <div id="act-list"></div>
+        </div>
     </div>
+    <div id="act-lb" class="hidden" onclick="this.classList.add('hidden');document.getElementById('act-lb-img').src=''"><img id="act-lb-img" alt=""></div>
 
     <div id="tab-settings" class="tab-content">
         <div class="card" style="margin-bottom: 0;">
@@ -3468,6 +3498,58 @@ window.restoreGuest=function(){
       var u=(typeof currentUsername!=="undefined"&&currentUsername)||"",g=(typeof currentGrade!=="undefined"&&currentGrade)||"";
       if(u||g)fetch(SCRIPT_URL+"?action=registerPush&token="+encodeURIComponent(localStorage.getItem("push_token"))+"&user="+encodeURIComponent(u)+"&grade="+encodeURIComponent(g)).catch(function(){});
     }},4000);});
+})();
+</script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let ACTS=null,loading=false;
+const th=(id,w)=>'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+w;
+function card(a){
+  return '<div class="act-item"><div class="act-meta"><span>'+esc(a.date)+'</span><span>'+(a.grade?'پۆلی '+esc(toKu(a.grade)):'هەموو پۆلەکان')+'</span></div>'+
+    (a.topic?'<div class="act-topic">'+esc(a.topic)+'</div>':'')+
+    (a.photos.length?'<div class="act-photos">'+a.photos.map(p=>'<img loading="lazy" src="'+th(p,400)+'" data-id="'+esc(p)+'" alt="">').join('')+'</div>':'')+'</div>';
+}
+function draw(){
+  const box=$('act-list');
+  if(!ACTS){return;}
+  const who=$('act-who').value,g=$('act-grade').value;
+  const l=ACTS.filter(a=>(who==='all'||a.type===who)&&(!g||!a.grade||a.grade===g||a.grade.split(/[,،\s]+/).indexOf(g)>=0));
+  if(!l.length){box.innerHTML="<p style='color:#64748b;text-align:center;'>هێشتا هیچ چالاکییەک دانەنراوە.</p>";return;}
+  let h='';
+  const t=l.filter(a=>a.type==='teacher'),s=l.filter(a=>a.type==='student');
+  if(t.length)h+='<div class="act-sec">👨‍🏫 چالاکییەکانی مامۆستا</div>'+t.map(card).join('');
+  if(s.length){
+    h+='<div class="act-sec">🎓 چالاکییەکانی خوێندکاران</div>';
+    const by={},order=[];
+    s.forEach(a=>{if(!by[a.owner]){by[a.owner]=[];order.push(a.owner);}by[a.owner].push(a);});
+    order.forEach(n=>{h+='<div class="act-person">🎓 '+esc(n)+'</div>'+by[n].map(card).join('');});
+  }
+  box.innerHTML=h;
+}
+function load(){
+  if(ACTS||loading)return;loading=true;
+  $('act-list').innerHTML="<p style='color:#64748b;text-align:center;'>⏳ چاوەڕێ بکە...</p>";
+  fetchJSON(SCRIPT_URL+'?action=getActivities',25000).then(d=>{
+    loading=false;
+    if(d&&d.status==='success'){ACTS=d.items||[];draw();}
+    else $('act-list').innerHTML="<p style='color:#64748b;text-align:center;'>چالاکییەکان نەهێنران، دواتر هەوڵ بدەرەوە</p>";
+  }).catch(()=>{loading=false;$('act-list').innerHTML="<p style='color:#64748b;text-align:center;'>چالاکییەکان نەهێنران، دواتر هەوڵ بدەرەوە</p>";});
+}
+$('mt-pills').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const a=b.dataset.m==='acts';
+  document.querySelectorAll('#mt-pills button').forEach(x=>x.classList.toggle('on',x===b));
+  $('mt-mats').classList.toggle('hidden',a);$('mt-acts').classList.toggle('hidden',!a);
+  if(a)load();
+};
+$('act-who').onchange=draw;$('act-grade').onchange=draw;
+$('act-list').addEventListener('click',e=>{
+  const i=e.target.closest('img[data-id]');if(!i)return;
+  $('act-lb-img').src=th(i.dataset.id,1600);$('act-lb').classList.remove('hidden');
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('act-lb').classList.contains('hidden')){$('act-lb').classList.add('hidden');$('act-lb-img').src='';}});
 })();
 </script>
 </body>
