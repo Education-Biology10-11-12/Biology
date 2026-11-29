@@ -3602,7 +3602,7 @@ function draw(){
   }else{
     box.innerHTML=SHOWN.map((a,n)=>'<div class="act-row" data-a="'+n+'" data-p="0">'+
       (a.photos.length?'<div class="rthumb">'+ph(a.photos[0],n,200)+'</div>':'<div class="rthumb"></div>')+
-      '<div class="rtxt"><div class="rt">'+esc(a.topic||'(بێ وەسف)')+'</div><small>'+esc(a.date)+(a.grade?' · پۆلی '+esc(toKu(a.grade)):'')+(a.photos.length?' · 📷 '+a.photos.length:'')+'</small></div></div>').join('');
+      '<div class="rtxt">'+(a.topic?'<div class="rt">'+esc(a.topic)+'</div>':'')+'<small>'+esc(a.date)+(a.grade?' · پۆلی '+esc(toKu(a.grade)):'')+(a.photos.length?' · 📷 '+a.photos.length:'')+'</small></div></div>').join('');
   }
   arm(box);
 }
