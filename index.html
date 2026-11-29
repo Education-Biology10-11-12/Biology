@@ -3589,6 +3589,7 @@ function ph(id,i,w){return '<div class="ph" data-id="'+esc(id)+'" data-i="'+i+'"
 function arm(root){root.querySelectorAll('.ph').forEach(p=>{if(io)io.observe(p);else setImg(p.querySelector('img'),p.dataset.id,+p.dataset.w||400,()=>p.classList.add('ld'));});}
 /* ===== پیشاندان ===== */
 function gradeOk(a,g){return !g||!a.grade||a.grade.split(/[,،\s]+/).indexOf(g)>=0;}
+const camName=t=>/^(IMG|PXL|DSC|VID|PHOTO|WA)[-_ 0-9A-Za-z.]*$/i.test(t||'')||/^\d{8}[-_]/.test(t||'');
 function draw(){
   const box=$('act-list');if(!ACTS)return;
   const g=$('act-grade').value;SHOWN=ACTS.filter(a=>gradeOk(a,g));
@@ -3615,13 +3616,13 @@ function prefetch(){
 }
 function load(){
   if(loading)return;
-  if(!ACTS){try{const c=JSON.parse(localStorage.getItem(CK)||'null');if(c&&c.length){ACTS=c;draw();}}catch(e){}}
+  if(!ACTS){try{const c=JSON.parse(localStorage.getItem(CK)||'null');if(c&&c.length){ACTS=c.map(a=>(camName(a.topic)?Object.assign(a,{topic:''}):a));draw();}}catch(e){}}
   if(!ACTS)$('act-list').innerHTML="<div class='act-busy'>⏳ چاوەڕێ بکە...</div>";
   loading=true;
   fetchJSON(SCRIPT_URL+'?action=getActivities',25000).then(d=>{
     loading=false;
     if(d&&d.status==='success'&&Array.isArray(d.items)){
-      ACTS=d.items;try{localStorage.setItem(CK,JSON.stringify(ACTS));}catch(e){}
+      ACTS=d.items.map(a=>(camName(a.topic)?Object.assign(a,{topic:''}):a));try{localStorage.setItem(CK,JSON.stringify(ACTS));}catch(e){}
       draw();prefetch();
     }else if(!ACTS)$('act-list').innerHTML="<p style='color:#64748b;text-align:center;'>چالاکییەکان نەهێنران، دواتر هەوڵ بدەرەوە</p><p dir='ltr' style='color:#64748b;text-align:center;font-size:11px;word-break:break-all'>"+esc((window.lastDebug||'')+' | ...'+String(SCRIPT_URL).slice(-14))+"</p>";
   }).catch(()=>{loading=false;if(!ACTS)$('act-list').innerHTML="<p style='color:#64748b;text-align:center;'>چالاکییەکان نەهێنران، دواتر هەوڵ بدەرەوە</p><p dir='ltr' style='color:#64748b;text-align:center;font-size:11px;word-break:break-all'>"+esc((window.lastDebug||'')+' | ...'+String(SCRIPT_URL).slice(-14))+"</p>";});
