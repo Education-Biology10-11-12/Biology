@@ -194,7 +194,7 @@
         .ch-rooms button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
         html[data-theme="dark"] .ch-rooms button { background: #1e293b; color: #cbd5e1; border-color: #334155; }
         html[data-theme="dark"] .ch-rooms button.on { background: #0369a1; color: #fff; }
-        #ch-list { display: flex; flex-direction: column; gap: 10px; height: min(52vh, 460px); overflow-y: auto; padding: 6px 2px; overscroll-behavior: contain; }
+        #ch-list { display: flex; flex-direction: column; gap: 10px; height: clamp(220px, calc(100vh - 340px), 560px); overflow-y: auto; padding: 6px 2px; overscroll-behavior: contain; }
         .ch-m { display: flex; gap: 8px; align-items: flex-end; max-width: 90%; }
         .ch-m.me { align-self: flex-end; flex-direction: row-reverse; }
         .ch-av { position: relative; width: 34px; height: 34px; border-radius: 50%; flex: none; overflow: hidden; background: #0284c7; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; }
@@ -208,6 +208,27 @@
         .ch-m.me .ch-n { display: none; }
         .ch-t { font-size: 14px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
         .ch-tm { font-size: 10.5px; opacity: .65; margin-top: 2px; direction: ltr; text-align: left; }
+        .ch-compose { position: sticky; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); z-index: 20; margin-top: 8px; padding: 8px; border-radius: 16px; background: var(--nav-bg, #fff); border: 1px solid var(--nav-line, rgba(15,23,42,.12)); box-shadow: 0 6px 22px rgba(0,0,0,.22); }
+        .ch-compose .ch-send { margin-top: 0; }
+        #ch-rpb { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 6px 10px; border-radius: 10px; background: rgba(2,132,199,.12); border-inline-start: 3px solid #0284c7; font-size: 12.5px; }
+        #ch-rpb.hidden { display: none; }
+        #ch-rpb div { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        #ch-rpb b { color: #0284c7; margin-inline-end: 6px; }
+        #ch-rpb button { width: auto !important; margin: 0; padding: 2px 8px; border: 0; border-radius: 8px; background: transparent; color: inherit; font-size: 15px; cursor: pointer; }
+        .ch-q { margin: 2px 0 5px; padding: 4px 8px; border-radius: 8px; background: rgba(2,132,199,.12); border-inline-start: 3px solid #0284c7; font-size: 12px; line-height: 1.5; cursor: pointer; display: flex; flex-direction: column; opacity: .95; }
+        .ch-q b { color: #0284c7; }
+        .ch-q span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+        .ch-m.me .ch-q { background: rgba(255,255,255,.18); border-color: #fff; }
+        .ch-m.me .ch-q b { color: #fff; }
+        .ch-ac { display: flex; gap: 6px; margin-top: 4px; }
+        .ch-ac button { width: auto !important; margin: 0; padding: 2px 9px; border: 0; border-radius: 12px; background: rgba(148,163,184,.2); color: inherit; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; line-height: 1.5; }
+        .ch-ac button:hover { transform: none; box-shadow: none; }
+        .ch-ac .ch-lk.on { color: #ff5d7d; background: rgba(255,93,125,.16); }
+        .ch-ac i { font-style: normal; font-weight: bold; }
+        .ch-m.me .ch-ac button { background: rgba(255,255,255,.2); }
+        .ch-m.hl .ch-b { animation: chHl 1.4s ease; }
+        @keyframes chHl { 0%,60% { box-shadow: 0 0 0 3px #f59e0b; } 100% { box-shadow: none; } }
+        #mt-acts, #mt-chat, #mt-mats { padding-bottom: 120px; }
         .ch-send { display: flex; gap: 8px; margin-top: 8px; align-items: flex-end; }
         .ch-send textarea { flex: 1; margin: 0; min-height: 42px; max-height: 110px; resize: none; padding: 10px; border-radius: 12px; font-family: inherit; font-size: 14px; }
         .ch-send button { width: auto !important; margin: 0; padding: 0 18px; height: 42px; border-radius: 12px; border: 0; background: var(--primary); color: #fff; font-size: 18px; cursor: pointer; }
@@ -1090,7 +1111,7 @@ button.file-btn:hover{transform:none}
                 <div class="ch-rooms" id="ch-rooms"><button type="button" data-r="grade" class="on" id="ch-r-grade">💬 گروپی پۆلەکەم</button><button type="button" data-r="all">🌐 گروپی گشتی</button></div>
                 <div id="ch-list"></div>
                 <div id="ch-err" style="color:#ef4444;font-size:12px;min-height:16px;margin-top:6px"></div>
-                <div class="ch-send"><textarea id="ch-in" rows="1" maxlength="500" placeholder="پرسیار یان پێشنیارەکەت بنووسە..."></textarea><button type="button" id="ch-send">➤</button></div>
+                <div class="ch-compose"><div id="ch-rpb" class="hidden"><div id="ch-rpt"></div><button type="button" id="ch-rpx" aria-label="هەڵوەشاندنەوە">✕</button></div><div class="ch-send"><textarea id="ch-in" rows="1" maxlength="500" placeholder="پرسیار یان پێشنیارەکەت بنووسە..."></textarea><button type="button" id="ch-send">➤</button></div></div>
             </div>
         </div>
     </div>
@@ -3739,7 +3760,7 @@ $('act-lb').addEventListener('touchend',e=>{if(sx==null)return;const dx=e.change
 (function(){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let room='grade',last=0,timer=null,active=false,busy=false,seen={};
+let room='grade',last=0,timer=null,active=false,busy=false,seen={},byId={},replyTo=null;
 const loggedIn=()=>{try{return !!(currentUsername&&currentPassword&&currentGrade);}catch(e){return false;}};
 const roomId=()=>room==='all'?'all':String(currentGrade);
 function call(action,extra){
@@ -3747,16 +3768,25 @@ function call(action,extra){
   return fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(r=>r.json());
 }
 const tm=ts=>{const d=new Date(ts),p=n=>(n<10?'0':'')+n;return p(d.getHours())+':'+p(d.getMinutes());};
+const num=n=>{try{return typeof toKu==='function'?toKu(n):String(n);}catch(e){return String(n);}};
+const cut=(t,n)=>{t=String(t||'').replace(/​/g,'');return t.length>n?t.slice(0,n)+'…':t;};
 function bubble(m){
+  byId[m.id]={name:m.name,text:m.text};
   const letter=esc(String(m.name||'?').trim().charAt(0)||'?');
   const av='<div class="ch-av">'+letter+(m.photo?'<img referrerpolicy="no-referrer" src="'+esc(m.photo)+'" alt="" onerror="this.remove()">':'')+'</div>';
   const ad=m.role==='admin';
-  return '<div class="ch-m'+(m.mine?' me':'')+(ad?' ad':'')+'">'+av+'<div class="ch-b"><div class="ch-n">'+(ad?'👨‍🏫 ':'')+esc(m.name)+(ad?' · مامۆستا':'')+'</div><div class="ch-t">'+esc(m.text)+'</div><div class="ch-tm">'+tm(m.ts)+'</div></div></div>';
+  const q=m.rid?'<div class="ch-q" data-go="'+esc(m.rid)+'"><b>↩ '+esc(m.rname)+'</b><span>'+esc(cut(m.rtext,90))+'</span></div>':'';
+  const ac='<div class="ch-ac"><button type="button" class="ch-lk'+(m.lm?' on':'')+'" data-lk="'+esc(m.id)+'" aria-label="لایک"><span>'+(m.lm?'❤':'♡')+'</span><i>'+(m.lk?num(m.lk):'')+'</i></button><button type="button" class="ch-rp" data-rp="'+esc(m.id)+'">↩ وەڵام</button></div>';
+  return '<div class="ch-m'+(m.mine?' me':'')+(ad?' ad':'')+'" id="cm-'+esc(m.id)+'">'+av+'<div class="ch-b"><div class="ch-n">'+(ad?'👨‍🏫 ':'')+esc(m.name)+(ad?' · مامۆستا':'')+'</div>'+q+'<div class="ch-t">'+esc(m.text)+'</div>'+ac+'<div class="ch-tm">'+tm(m.ts)+'</div></div></div>';
 }
-function add(msgs,reset){
+function paintLike(id,n,on){
+  const b=document.querySelector('#ch-list .ch-lk[data-lk="'+id+'"]');if(!b)return;
+  b.classList.toggle('on',!!on);b.firstChild.textContent=on?'❤':'♡';b.lastChild.textContent=n?num(n):'';
+}
+function add(msgs,reset,likes){
   const box=$('ch-list');
   const near=box.scrollHeight-box.scrollTop-box.clientHeight<90;
-  if(reset){box.innerHTML='';seen={};}
+  if(reset){box.innerHTML='';seen={};byId={};}
   const fresh=msgs.filter(m=>!seen[m.id]);
   fresh.forEach(m=>{seen[m.id]=1;if(m.ts>last)last=m.ts;});
   if(fresh.length){
@@ -3764,7 +3794,11 @@ function add(msgs,reset){
     box.insertAdjacentHTML('beforeend',fresh.map(bubble).join(''));
     if(near||reset)box.scrollTop=box.scrollHeight;
   }
-  if(!box.children.length)box.innerHTML='<div class="ch-empty">هێشتا هیچ نامەیەک نییە. یەکەم کەس بە کە پرسیارێک بکات 👋</div>';
+  if(likes){
+    Object.keys(likes).forEach(id=>paintLike(id,likes[id][0],likes[id][1]));
+    box.querySelectorAll('.ch-m').forEach(el=>{const id=el.id.slice(3);if(!(id in likes)){el.remove();delete seen[id];}});
+  }
+  if(!box.querySelector('.ch-m')&&!box.querySelector('.ch-empty'))box.innerHTML='<div class="ch-empty">هێشتا هیچ نامەیەک نییە. یەکەم کەس بە کە پرسیارێک بکات 👋</div>';
 }
 function err(t){$('ch-err').textContent=t||'';}
 function poll(reset){
@@ -3773,13 +3807,19 @@ function poll(reset){
   busy=true;
   call('chatGet',{since:reset?0:last}).then(d=>{
     busy=false;
-    if(d&&d.status==='success'){err('');add(d.messages||[],!!reset);}
+    if(d&&d.status==='success'){err('');add(d.messages||[],!!reset,d.likes);}
     else if(d&&d.status==='auth')err('دووبارە بچۆ ژوورەوە');
     else if(d)err(d.message||'');
   }).catch(()=>{busy=false;});
 }
+function setReply(id){
+  const m=id&&byId[id];
+  if(!m){replyTo=null;$('ch-rpb').classList.add('hidden');return;}
+  replyTo=id;$('ch-rpt').innerHTML='<b>↩ '+esc(m.name)+'</b>'+esc(cut(m.text,70));
+  $('ch-rpb').classList.remove('hidden');$('ch-in').focus();
+}
 function setRoom(r){
-  room=r;last=0;
+  room=r;last=0;setReply(null);
   document.querySelectorAll('#ch-rooms button').forEach(b=>b.classList.toggle('on',b.dataset.r===r));
   $('ch-list').innerHTML='<div class="ch-empty">⏳</div>';
   poll(true);
@@ -3787,13 +3827,28 @@ function setRoom(r){
 function send(){
   const ta=$('ch-in'),t=ta.value.trim();
   if(!t||!loggedIn())return;
-  ta.value='';ta.style.height='';err('');
+  const rp=replyTo;
+  ta.value='';ta.style.height='';err('');setReply(null);
   $('ch-send').disabled=true;
-  call('chatSend',{text:t,since:last}).then(d=>{
+  call('chatSend',{text:t,reply:rp,since:last}).then(d=>{
     $('ch-send').disabled=false;
-    if(d&&d.status==='success'){add(d.messages||[],false);}
-    else{ta.value=t;err((d&&d.message)||'نەنێردرا');}
-  }).catch(()=>{$('ch-send').disabled=false;ta.value=t;err('پەیوەندی نەکرا');});
+    if(d&&d.status==='success'){add(d.messages||[],false,d.likes);const b=$('ch-list');b.scrollTop=b.scrollHeight;}
+    else{ta.value=t;if(rp)setReply(rp);err((d&&d.message)||'نەنێردرا');}
+  }).catch(()=>{$('ch-send').disabled=false;ta.value=t;if(rp)setReply(rp);err('پەیوەندی نەکرا');});
+}
+function like(id){
+  const b=document.querySelector('#ch-list .ch-lk[data-lk="'+id+'"]');if(!b)return;
+  const on=!b.classList.contains('on'),cur=parseInt(String(b.lastChild.textContent||'0').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)),10)||0;
+  paintLike(id,Math.max(0,cur+(on?1:-1)),on);
+  call('chatLike',{id:id,since:last}).then(d=>{
+    if(d&&d.status==='success')add(d.messages||[],false,d.likes);
+    else{paintLike(id,cur,!on);if(d&&d.message)err(d.message);}
+  }).catch(()=>paintLike(id,cur,!on));
+}
+function goTo(id){
+  const el=document.getElementById('cm-'+id);if(!el)return;
+  el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.remove('hl');void el.offsetWidth;el.classList.add('hl');
+  setTimeout(()=>el.classList.remove('hl'),1500);
 }
 window.chatShow=function(on){
   active=on;clearInterval(timer);
@@ -3803,9 +3858,16 @@ window.chatShow=function(on){
   if(!ok)return;
   $('ch-r-grade').textContent='💬 گروپی پۆلی '+(typeof toKu==='function'?toKu(currentGrade):currentGrade);
   setRoom(room);
+  setTimeout(()=>{const r=$('mt-pills').getBoundingClientRect();window.scrollTo({top:Math.max(0,window.scrollY+r.top-8),behavior:'smooth'});},60);
   timer=setInterval(()=>poll(false),6000);
 };
 $('ch-rooms').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.r!==room)setRoom(b.dataset.r);};
+$('ch-list').addEventListener('click',e=>{
+  const lk=e.target.closest('[data-lk]');if(lk){like(lk.dataset.lk);return;}
+  const rp=e.target.closest('[data-rp]');if(rp){setReply(rp.dataset.rp);return;}
+  const q=e.target.closest('[data-go]');if(q)goTo(q.dataset.go);
+});
+$('ch-rpx').onclick=()=>setReply(null);
 $('ch-send').onclick=send;
 $('ch-in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
 $('ch-in').addEventListener('input',function(){this.style.height='auto';this.style.height=Math.min(this.scrollHeight,110)+'px';});
