@@ -3770,11 +3770,16 @@ let room='grp',last=0,timer=null,active=false,gen=0,busy=0,seen={},byId={},reply
 const loggedIn=()=>{try{return !!(currentUsername&&currentPassword&&currentGrade);}catch(e){return false;}};
 const gid=()=>{let g='';try{g=localStorage.getItem('act_gid')||'';if(!g){g='g'+Math.random().toString(36).slice(2,12)+Date.now().toString(36);localStorage.setItem('act_gid',g);}}catch(e){g='anon'+Math.random().toString(36).slice(2,10);}return g;};
 const gname=()=>{try{return localStorage.getItem('ch_gname')||'';}catch(e){return '';}};
-function call(action,extra){
-  const body=Object.assign({action:action,room:room},loggedIn()?{grade:currentGrade,username:currentUsername,password:currentPassword}:{guest:gid(),gname:gname()},extra||{});
+function call(action,extra,rr){
+  const body=Object.assign({action:action,room:rr||room},loggedIn()?{grade:currentGrade,username:currentUsername,password:currentPassword}:{guest:gid(),gname:gname()},extra||{});
   const ac=new AbortController(),to=setTimeout(()=>ac.abort(),25000);
   return fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:ac.signal}).then(r=>r.json()).finally(()=>clearTimeout(to));
 }
+let store=[];
+const ckey=r=>'ch_c2_'+(loggedIn()?currentUsername:gid())+'_'+r;
+function saveCache(r,msgs,likes){try{localStorage.setItem(ckey(r),JSON.stringify({m:(msgs||[]).slice(-60),l:likes||{}}));}catch(e){}}
+function loadCache(r){try{const c=JSON.parse(localStorage.getItem(ckey(r))||'null');return c&&Array.isArray(c.m)&&c.m.length?c:null;}catch(e){return null;}}
+function warm(r){if(!r)return;call('chatGet',{since:0},r).then(d=>{if(d&&d.status==='success')saveCache(r,d.messages||[],d.likes||{});}).catch(()=>{});}
 const tm=ts=>{const d=new Date(ts),p=n=>(n<10?'0':'')+n;return p(d.getHours())+':'+p(d.getMinutes());};
 const num=n=>{try{return typeof toKu==='function'?toKu(n):String(n);}catch(e){return String(n);}};
 const cut=(t,n)=>{t=String(t||'').replace(/\u200B/g,'');return t.length>n?t.slice(0,n)+'…':t;};
@@ -3785,7 +3790,7 @@ function bubble(m){
   const ad=m.role==='admin';
   const q=m.rid?'<div class="ch-q" data-go="'+esc(m.rid)+'"><b>↩ '+esc(m.rname)+'</b><span>'+esc(cut(m.rtext,90))+'</span></div>':'';
   const ac='<div class="ch-ac"><button type="button" class="ch-lk'+(m.lm?' on':'')+'" data-lk="'+esc(m.id)+'" aria-label="لایک"><span>'+(m.lm?'❤':'♡')+'</span><i>'+(m.lk?num(m.lk):'')+'</i></button><button type="button" class="ch-rp" data-rp="'+esc(m.id)+'">↩ وەڵام</button></div>';
-  return '<div class="ch-m'+(m.mine?' me':'')+(ad?' ad':'')+(m.role==='guest'?' gu':'')+'" id="cm-'+esc(m.id)+'">'+av+'<div class="ch-b"><div class="ch-n">'+(ad?'👨‍🏫 ':'')+esc(m.name)+(ad?' · مامۆستا':'')+(m.role==='guest'?' · میوان':'')+'</div>'+q+'<div class="ch-t">'+esc(m.text)+'</div>'+ac+'<div class="ch-tm">'+tm(m.ts)+'</div></div></div>';
+  return '<div class="ch-m'+(m.mine?' me':'')+(ad?' ad':'')+(m.role==='guest'?' gu':'')+'" id="cm-'+esc(m.id)+'">'+av+'<div class="ch-b"><div class="ch-n">'+(ad?'👨‍🏫 ':'')+esc(m.name)+(m.role==='guest'?' · میوان':'')+'</div>'+q+'<div class="ch-t">'+esc(m.text)+'</div>'+ac+'<div class="ch-tm">'+tm(m.ts)+'</div></div></div>';
 }
 function paintLike(id,n,on){
   const b=document.querySelector('#ch-list .ch-lk[data-lk="'+id+'"]');if(!b)return;
@@ -3794,18 +3799,21 @@ function paintLike(id,n,on){
 function add(msgs,reset,likes){
   const box=$('ch-list');
   const near=box.scrollHeight-box.scrollTop-box.clientHeight<90;
-  if(reset){box.innerHTML='';seen={};byId={};}
+  if(reset){box.innerHTML='';seen={};byId={};store=[];}
   const fresh=msgs.filter(m=>!seen[m.id]);
   fresh.forEach(m=>{seen[m.id]=1;if(m.ts>last)last=m.ts;});
   if(fresh.length){
     const em=box.querySelector('.ch-empty');if(em)em.remove();
     box.insertAdjacentHTML('beforeend',fresh.map(bubble).join(''));
     if(near||reset)box.scrollTop=box.scrollHeight;
+    store=store.concat(fresh);
   }
   if(likes){
+    store=store.filter(m=>m.id in likes);
     Object.keys(likes).forEach(id=>paintLike(id,likes[id][0],likes[id][1]));
     box.querySelectorAll('.ch-m').forEach(el=>{const id=el.id.slice(3);if(!(id in likes)){el.remove();delete seen[id];}});
   }
+  if(likes&&(fresh.length||reset))saveCache(room,store.map(m=>Object.assign({},m,{lk:likes[m.id]?likes[m.id][0]:m.lk,lm:likes[m.id]?!!likes[m.id][1]:m.lm})),likes);
   if(!box.querySelector('.ch-m')&&!box.querySelector('.ch-empty'))box.innerHTML='<div class="ch-empty">هێشتا هیچ نامەیەک نییە. یەکەم کەس بە کە پرسیارێک بکات 👋</div>';
 }
 function err(t){$('ch-err').textContent=t||'';}
@@ -3838,8 +3846,10 @@ function setReply(id){
 function setRoom(r){
   room=r;last=0;gen++;busy=0;setReply(null);
   document.querySelectorAll('#ch-rooms button').forEach(b=>b.classList.toggle('on',b.dataset.r===r));
-  $('ch-list').innerHTML='<div class="ch-empty">⏳</div>';
-  poll(true);
+  store=[];
+  const c=loadCache(r);
+  if(c){add(c.m,true,c.l);poll(false);}
+  else{$('ch-list').innerHTML='<div class="ch-empty">⏳</div>';poll(true);}
 }
 function needName(){const nm=$('ch-nm');if(!isGuest||gname()){nm.classList.add('hidden');return false;}nm.classList.remove('hidden');return true;}
 function send(){
@@ -3880,6 +3890,7 @@ window.chatShow=function(on){
   if(isGuest)room='all';else if(room!=='all')room='grp';
   needName();
   setRoom(room);
+  setTimeout(()=>warm(isGuest?null:(room==='all'?'grp':'all')),1200);
   setTimeout(()=>{const r=$('mt-pills').getBoundingClientRect();window.scrollTo({top:Math.max(0,window.scrollY+r.top-8),behavior:'smooth'});},60);
   timer=setInterval(()=>poll(false),6000);
 };
@@ -3892,9 +3903,43 @@ $('ch-list').addEventListener('click',e=>{
   const q=e.target.closest('[data-go]');if(q)goTo(q.dataset.go);
 });
 $('ch-rpx').onclick=()=>setReply(null);
+(function(){let n=0;const t=setInterval(()=>{n++;if(n>40){clearInterval(t);return;}if(!loggedIn())return;clearInterval(t);setTimeout(()=>{warm('grp');setTimeout(()=>warm('all'),800);},2500);},1500);})();
 $('ch-send').onclick=send;
 $('ch-in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
 $('ch-in').addEventListener('input',function(){this.style.height='auto';this.style.height=Math.min(this.scrollHeight,110)+'px';});
+})();
+</script>
+<script>
+/* ===== کلیک لەسەر نۆتیفیکەیشن → ڕاستەوخۆ بچێتە بەشی پەیوەندیدار =====
+   go = chat | chat:all | acts | grades | mats | home
+   ئەپی ئەندرۆید window.openFromPush('chat') بانگ دەکات؛ لە وێبیش دەکرێت: ?go=chat */
+(function(){
+  const ok=/^[a-z]{2,10}(:[a-z]{2,10})?$/;
+  function pill(m){
+    try{switchTab('tab-materials');}catch(e){}
+    const b=document.querySelector('#mt-pills [data-m="'+m+'"]');if(b)b.click();
+  }
+  function flash(el){if(!el)return;el.style.transition='box-shadow .3s';el.style.boxShadow='0 0 0 3px #f59e0b';setTimeout(()=>{el.style.boxShadow='';},2200);}
+  function run(go){
+    const a=go.split(':'),t=a[0],sub=a[1];
+    if(t==='chat'){pill('chat');if(sub==='all')setTimeout(()=>{const b=document.querySelector('#ch-rooms [data-r="all"]');if(b)b.click();},350);}
+    else if(t==='acts')pill('acts');
+    else if(t==='mats')pill('mats');
+    else if(t==='grades'){try{switchTab('tab-grades');}catch(e){}window.scrollTo({top:0,behavior:'smooth'});}
+    else{try{switchTab('tab-grades');}catch(e){}window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>flash(document.querySelector('.notification')),400);}
+  }
+  window.openFromPush=function(go){
+    go=String(go||'').trim();if(!ok.test(go))return false;
+    let n=0;clearInterval(window.__goT);
+    window.__goT=setInterval(()=>{
+      if(++n>80){clearInterval(window.__goT);return;}
+      const d=document.getElementById('dashboard-section');
+      if(!d||d.classList.contains('hidden'))return;   // چاوەڕێی چوونەژوورەوە / پێشاندانی داشبۆرد
+      clearInterval(window.__goT);setTimeout(()=>run(go),250);
+    },500);
+    return true;
+  };
+  try{const g=new URLSearchParams(location.search).get('go');if(g)window.openFromPush(g);}catch(e){}
 })();
 </script>
 </body>
