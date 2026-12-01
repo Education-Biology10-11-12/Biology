@@ -210,6 +210,12 @@
         .ch-tm { font-size: 10.5px; opacity: .65; margin-top: 2px; direction: ltr; text-align: left; }
         .ch-compose { position: sticky; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); z-index: 20; margin-top: 8px; padding: 8px; border-radius: 16px; background: var(--nav-bg, #fff); border: 1px solid var(--nav-line, rgba(15,23,42,.12)); box-shadow: 0 6px 22px rgba(0,0,0,.22); }
         .ch-compose .ch-send { margin-top: 0; }
+        #ch-nm { display: flex; gap: 8px; margin-bottom: 8px; }
+        #ch-nm.hidden { display: none; }
+        #ch-nm input { flex: 1; margin: 0; padding: 9px 10px; border-radius: 10px; font-family: inherit; font-size: 14px; }
+        #ch-nm button { width: auto !important; margin: 0; padding: 0 16px; border: 0; border-radius: 10px; background: var(--primary); color: #fff; cursor: pointer; }
+        .ch-m.gu .ch-n { color: #64748b; }
+        .ch-retry { width: auto !important; margin: 8px auto 0; padding: 6px 16px; border: 0; border-radius: 10px; background: var(--primary); color: #fff; cursor: pointer; display: block; }
         #ch-rpb { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 6px 10px; border-radius: 10px; background: rgba(2,132,199,.12); border-inline-start: 3px solid #0284c7; font-size: 12.5px; }
         #ch-rpb.hidden { display: none; }
         #ch-rpb div { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1108,10 +1114,10 @@ button.file-btn:hover{transform:none}
             <h3>💬 گروپ چات</h3>
             <div id="ch-guest" class="hidden" style="text-align:center;color:#64748b;padding:18px 6px;line-height:1.9">بۆ بەشداریکردن لە چات، پێویستە بە ئەکاونتی خوێندکار بچیتە ژوورەوە.</div>
             <div id="ch-main">
-                <div class="ch-rooms" id="ch-rooms"><button type="button" data-r="grade" class="on" id="ch-r-grade">💬 گروپی پۆلەکەم</button><button type="button" data-r="all">🌐 گروپی گشتی</button></div>
+                <div class="ch-rooms" id="ch-rooms"><button type="button" data-r="grp" class="on" id="ch-r-grade">💬 گروپی گروپەکەم</button><button type="button" data-r="all">🌐 گروپی گشتی</button></div>
                 <div id="ch-list"></div>
                 <div id="ch-err" style="color:#ef4444;font-size:12px;min-height:16px;margin-top:6px"></div>
-                <div class="ch-compose"><div id="ch-rpb" class="hidden"><div id="ch-rpt"></div><button type="button" id="ch-rpx" aria-label="هەڵوەشاندنەوە">✕</button></div><div class="ch-send"><textarea id="ch-in" rows="1" maxlength="500" placeholder="پرسیار یان پێشنیارەکەت بنووسە..."></textarea><button type="button" id="ch-send">➤</button></div></div>
+                <div class="ch-compose"><div id="ch-nm" class="hidden"><input id="ch-nmi" maxlength="25" placeholder="ناوەکەت بنووسە بۆ ئەوەی بتوانیت چات بکەیت"><button type="button" id="ch-nms">باشە</button></div><div id="ch-rpb" class="hidden"><div id="ch-rpt"></div><button type="button" id="ch-rpx" aria-label="هەڵوەشاندنەوە">✕</button></div><div class="ch-send"><textarea id="ch-in" rows="1" maxlength="500" placeholder="پرسیار یان پێشنیارەکەت بنووسە..."></textarea><button type="button" id="ch-send">➤</button></div></div>
             </div>
         </div>
     </div>
@@ -3760,16 +3766,18 @@ $('act-lb').addEventListener('touchend',e=>{if(sx==null)return;const dx=e.change
 (function(){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let room='grade',last=0,timer=null,active=false,busy=false,seen={},byId={},replyTo=null;
+let room='grp',last=0,timer=null,active=false,gen=0,busy=0,seen={},byId={},replyTo=null,isGuest=false;
 const loggedIn=()=>{try{return !!(currentUsername&&currentPassword&&currentGrade);}catch(e){return false;}};
-const roomId=()=>room==='all'?'all':String(currentGrade);
+const gid=()=>{let g='';try{g=localStorage.getItem('act_gid')||'';if(!g){g='g'+Math.random().toString(36).slice(2,12)+Date.now().toString(36);localStorage.setItem('act_gid',g);}}catch(e){g='anon'+Math.random().toString(36).slice(2,10);}return g;};
+const gname=()=>{try{return localStorage.getItem('ch_gname')||'';}catch(e){return '';}};
 function call(action,extra){
-  const body=Object.assign({action:action,room:roomId(),grade:currentGrade,username:currentUsername,password:currentPassword},extra||{});
-  return fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(r=>r.json());
+  const body=Object.assign({action:action,room:room},loggedIn()?{grade:currentGrade,username:currentUsername,password:currentPassword}:{guest:gid(),gname:gname()},extra||{});
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),25000);
+  return fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:ac.signal}).then(r=>r.json()).finally(()=>clearTimeout(to));
 }
 const tm=ts=>{const d=new Date(ts),p=n=>(n<10?'0':'')+n;return p(d.getHours())+':'+p(d.getMinutes());};
 const num=n=>{try{return typeof toKu==='function'?toKu(n):String(n);}catch(e){return String(n);}};
-const cut=(t,n)=>{t=String(t||'').replace(/​/g,'');return t.length>n?t.slice(0,n)+'…':t;};
+const cut=(t,n)=>{t=String(t||'').replace(/\u200B/g,'');return t.length>n?t.slice(0,n)+'…':t;};
 function bubble(m){
   byId[m.id]={name:m.name,text:m.text};
   const letter=esc(String(m.name||'?').trim().charAt(0)||'?');
@@ -3777,7 +3785,7 @@ function bubble(m){
   const ad=m.role==='admin';
   const q=m.rid?'<div class="ch-q" data-go="'+esc(m.rid)+'"><b>↩ '+esc(m.rname)+'</b><span>'+esc(cut(m.rtext,90))+'</span></div>':'';
   const ac='<div class="ch-ac"><button type="button" class="ch-lk'+(m.lm?' on':'')+'" data-lk="'+esc(m.id)+'" aria-label="لایک"><span>'+(m.lm?'❤':'♡')+'</span><i>'+(m.lk?num(m.lk):'')+'</i></button><button type="button" class="ch-rp" data-rp="'+esc(m.id)+'">↩ وەڵام</button></div>';
-  return '<div class="ch-m'+(m.mine?' me':'')+(ad?' ad':'')+'" id="cm-'+esc(m.id)+'">'+av+'<div class="ch-b"><div class="ch-n">'+(ad?'👨‍🏫 ':'')+esc(m.name)+(ad?' · مامۆستا':'')+'</div>'+q+'<div class="ch-t">'+esc(m.text)+'</div>'+ac+'<div class="ch-tm">'+tm(m.ts)+'</div></div></div>';
+  return '<div class="ch-m'+(m.mine?' me':'')+(ad?' ad':'')+(m.role==='guest'?' gu':'')+'" id="cm-'+esc(m.id)+'">'+av+'<div class="ch-b"><div class="ch-n">'+(ad?'👨‍🏫 ':'')+esc(m.name)+(ad?' · مامۆستا':'')+(m.role==='guest'?' · میوان':'')+'</div>'+q+'<div class="ch-t">'+esc(m.text)+'</div>'+ac+'<div class="ch-tm">'+tm(m.ts)+'</div></div></div>';
 }
 function paintLike(id,n,on){
   const b=document.querySelector('#ch-list .ch-lk[data-lk="'+id+'"]');if(!b)return;
@@ -3801,16 +3809,25 @@ function add(msgs,reset,likes){
   if(!box.querySelector('.ch-m')&&!box.querySelector('.ch-empty'))box.innerHTML='<div class="ch-empty">هێشتا هیچ نامەیەک نییە. یەکەم کەس بە کە پرسیارێک بکات 👋</div>';
 }
 function err(t){$('ch-err').textContent=t||'';}
+function fail(reset,msg){
+  if(reset&&!$('ch-list').querySelector('.ch-m'))$('ch-list').innerHTML='<div class="ch-empty">⚠️ '+esc(msg||'نەکرایەوە')+'<button type="button" class="ch-retry" id="ch-retry">دووبارە هەوڵ بدەرەوە</button></div>';
+  else if(msg)err(msg);
+}
+function applyGroup(d){
+  if(d&&d.group&&!isGuest){const n=String(d.group).split('_').slice(1).join(' ')||d.group;$('ch-r-grade').textContent='💬 گروپی '+n+' (پۆلی '+num(String(d.group).split('_')[0])+')';}
+}
 function poll(reset){
-  if(!active||!loggedIn()||busy)return;
+  if(!active)return;
   if(document.hidden&&!reset)return;
-  busy=true;
+  const g=gen;
+  if(!reset&&busy===g)return;
+  busy=g;
   call('chatGet',{since:reset?0:last}).then(d=>{
-    busy=false;
-    if(d&&d.status==='success'){err('');add(d.messages||[],!!reset,d.likes);}
-    else if(d&&d.status==='auth')err('دووبارە بچۆ ژوورەوە');
-    else if(d)err(d.message||'');
-  }).catch(()=>{busy=false;});
+    if(g!==gen)return;busy=0;
+    if(d&&d.status==='success'){err('');applyGroup(d);add(d.messages||[],!!reset,d.likes);}
+    else if(d&&d.status==='auth'){fail(reset,'دووبارە بچۆ ژوورەوە');}
+    else fail(reset,(d&&d.message)||'');
+  }).catch(()=>{if(g!==gen)return;busy=0;fail(reset,'پەیوەندی نەکرا');});
 }
 function setReply(id){
   const m=id&&byId[id];
@@ -3819,19 +3836,21 @@ function setReply(id){
   $('ch-rpb').classList.remove('hidden');$('ch-in').focus();
 }
 function setRoom(r){
-  room=r;last=0;setReply(null);
+  room=r;last=0;gen++;busy=0;setReply(null);
   document.querySelectorAll('#ch-rooms button').forEach(b=>b.classList.toggle('on',b.dataset.r===r));
   $('ch-list').innerHTML='<div class="ch-empty">⏳</div>';
   poll(true);
 }
+function needName(){const nm=$('ch-nm');if(!isGuest||gname()){nm.classList.add('hidden');return false;}nm.classList.remove('hidden');return true;}
 function send(){
   const ta=$('ch-in'),t=ta.value.trim();
-  if(!t||!loggedIn())return;
-  const rp=replyTo;
+  if(!t)return;
+  if(needName()){$('ch-nmi').focus();return;}
+  const rp=replyTo,g=gen;
   ta.value='';ta.style.height='';err('');setReply(null);
   $('ch-send').disabled=true;
   call('chatSend',{text:t,reply:rp,since:last}).then(d=>{
-    $('ch-send').disabled=false;
+    $('ch-send').disabled=false;if(g!==gen)return;
     if(d&&d.status==='success'){add(d.messages||[],false,d.likes);const b=$('ch-list');b.scrollTop=b.scrollHeight;}
     else{ta.value=t;if(rp)setReply(rp);err((d&&d.message)||'نەنێردرا');}
   }).catch(()=>{$('ch-send').disabled=false;ta.value=t;if(rp)setReply(rp);err('پەیوەندی نەکرا');});
@@ -3840,7 +3859,9 @@ function like(id){
   const b=document.querySelector('#ch-list .ch-lk[data-lk="'+id+'"]');if(!b)return;
   const on=!b.classList.contains('on'),cur=parseInt(String(b.lastChild.textContent||'0').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)),10)||0;
   paintLike(id,Math.max(0,cur+(on?1:-1)),on);
+  const g=gen;
   call('chatLike',{id:id,since:last}).then(d=>{
+    if(g!==gen)return;
     if(d&&d.status==='success')add(d.messages||[],false,d.likes);
     else{paintLike(id,cur,!on);if(d&&d.message)err(d.message);}
   }).catch(()=>paintLike(id,cur,!on));
@@ -3851,18 +3872,21 @@ function goTo(id){
   setTimeout(()=>el.classList.remove('hl'),1500);
 }
 window.chatShow=function(on){
-  active=on;clearInterval(timer);
+  active=on;clearInterval(timer);gen++;busy=0;
   if(!on)return;
-  const ok=loggedIn();
-  $('ch-guest').classList.toggle('hidden',ok);$('ch-main').classList.toggle('hidden',!ok);
-  if(!ok)return;
-  $('ch-r-grade').textContent='💬 گروپی پۆلی '+(typeof toKu==='function'?toKu(currentGrade):currentGrade);
+  isGuest=!loggedIn();
+  $('ch-guest').classList.add('hidden');$('ch-main').classList.remove('hidden');
+  $('ch-rooms').style.display=isGuest?'none':'';
+  if(isGuest)room='all';else if(room!=='all')room='grp';
+  needName();
   setRoom(room);
   setTimeout(()=>{const r=$('mt-pills').getBoundingClientRect();window.scrollTo({top:Math.max(0,window.scrollY+r.top-8),behavior:'smooth'});},60);
   timer=setInterval(()=>poll(false),6000);
 };
 $('ch-rooms').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.r!==room)setRoom(b.dataset.r);};
+$('ch-nms').onclick=()=>{const v=$('ch-nmi').value.replace(/\s+/g,' ').trim();if(v.length<2){err('ناوەکە لانیکەم ٢ پیت بێت');return;}try{localStorage.setItem('ch_gname',v.slice(0,25));}catch(e){}err('');needName();$('ch-in').focus();};
 $('ch-list').addEventListener('click',e=>{
+  if(e.target.id==='ch-retry'){poll(true);return;}
   const lk=e.target.closest('[data-lk]');if(lk){like(lk.dataset.lk);return;}
   const rp=e.target.closest('[data-rp]');if(rp){setReply(rp.dataset.rp);return;}
   const q=e.target.closest('[data-go]');if(q)goTo(q.dataset.go);
