@@ -1074,7 +1074,10 @@ body.chat-mode #topbar{margin-top:0!important}
 #drawer #footer-section .about-phones a{padding:7px 16px;border-radius:99px;background:var(--leaf-soft);border:1px solid var(--glass-line);color:var(--ink);font-weight:700;font-size:14px;letter-spacing:.4px;text-decoration:none}
 /* پرۆفایل: تاسکبار دیار بێت، وەک تابەکانی تر */
 body.profile-full #taskbar{z-index:890}
-body.profile-full #drawer{bottom:calc(var(--nb,72px) - 10px)}
+/* پرۆفایل (مۆبایل و کۆمپیوتەر): شاشەی تەواو. لیستەکە تا خوارەوەی شاشە دەڕوات (نەک تا سەرەوەی تاسکبار)،
+   پشتەوەکەی تەواو داپۆشراوە و بەشی پێشوو هیچ شوێنێک دەرناکەوێت؛ ناوەڕۆکەکەش لە ژێر تاسکبار ناکەوێت */
+html body.profile-full #drawer{bottom:0!important;background:var(--surface)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding-bottom:calc(var(--nb,72px) + 26px + env(safe-area-inset-bottom,0px))!important}
+html body.profile-full.drawer-open #dashboard-section{visibility:hidden;transition:visibility 0s .5s!important}
 /* کۆمپیوتەر: شاشەی تەواو */
 @media (min-width:900px){
   #dashboard-section,#footer-section{max-width:none!important}
@@ -4324,6 +4327,7 @@ window.chatShow=function(on){
   isGuest=!loggedIn();
   $('ch-guest').classList.add('hidden');$('ch-main').classList.remove('hidden');
   $('ch-rooms').style.display=isGuest?'none':'';
+  $('ch-att').style.display=isGuest?'none':'';
   if(isGuest)room='all';else if(room!=='all')room='grp';
   needName();
   setRoom(room);
