@@ -1985,7 +1985,9 @@ html body.profile-full.drawer-open #dashboard-section{visibility:hidden;transiti
             }).join("\n\n").trim();
         }
         let pub = [];
+        const srvPub = !!(data && typeof data === "object" && (hasServerList || "notification" in data));
         list.forEach(function(n) {
+            if (srvPub) return;   // کاتێک سێرڤەر وەڵامی داوە، نۆتی گشتی تەنها لە سێرڤەرەوە دێت (نۆتی کۆنی ناو مۆبایل/کۆمپیوتەر نامێنێت)
             if (n.scope === "public" || n.status === "public") {
                 const t = cleanPublic(n.text);
                 if (t) { n.text = t; pub.push(n); }
@@ -2017,6 +2019,10 @@ html body.profile-full.drawer-open #dashboard-section{visibility:hidden;transiti
             }
         } catch (e) {}
 
+        // دووبارەنەبوونەوە: ئەگەر هەمان دەق هەم گشتی هەم تایبەت بوو، تەنها یەکێک
+        const privTxt = {};
+        priv.forEach(function(x) { privTxt[String(x.text).trim()] = 1; });
+        pub = pub.filter(function(x) { return !privTxt[String(x.text).trim()]; });
         list = pub.concat(priv);
         list.sort(function(a, b) { return (b.ts || 0) - (a.ts || 0); });
         saveNotesList(list);
